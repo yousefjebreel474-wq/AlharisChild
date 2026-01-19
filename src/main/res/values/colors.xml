@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base colors -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- App primary -->
+    <color name="primary">#2E7D32</color>        <!-- أخضر غامق -->
+    <color name="primary_dark">#1B5E20</color>
+
+    <!-- Status colors -->
+    <color name="status_active">#388E3C</color>   <!-- Protection ON -->
+    <color name="status_inactive">#D32F2F</color> <!-- Protection OFF -->
+
+    <!-- Warning / danger -->
+    <color name="danger">#C62828</color>
+
+</resources>
