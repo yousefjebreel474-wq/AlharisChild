@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:allowBackup="false"
@@ -13,32 +12,43 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AlHarisChild">
-        <activity
-            android:name=".DemoBrowserActivity"
-            android:exported="false" />
+
         <!-- Splash Screen (Launcher) -->
         <activity
             android:name=".SplashActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity> <!-- Login Screen -->
+        </activity>
+
+        <!-- Login -->
         <activity
             android:name=".LoginActivity"
-            android:exported="false" /> <!-- Set Parent PIN -->
+            android:exported="false" />
+
+        <!-- Verification Code (formerly SetPinActivity) -->
         <activity
             android:name=".SetPinActivity"
-            android:exported="false" /> <!-- Main / Protection Screen -->
+            android:exported="false" />
+
+        <!-- Select Child -->
+        <activity
+            android:name=".SelectChildActivity"
+            android:exported="false" />
+
+        <!-- Main Control Panel -->
         <activity
             android:name=".MainActivity"
-            android:exported="false" /> <!-- Device Admin Receiver -->
+            android:exported="false" />
+
+        <!-- Demo Browser -->
         <activity
             android:name=".DemoBrowserActivity"
             android:exported="false" />
 
+        <!-- Device Admin Receiver -->
         <receiver
             android:name=".MyDeviceAdminReceiver"
             android:exported="false"
@@ -50,7 +60,9 @@
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
-        </receiver> <!-- VPN Service -->
+        </receiver>
+
+        <!-- VPN Service -->
         <service
             android:name=".MyVpnService"
             android:exported="false"
@@ -59,6 +71,7 @@
                 <action android:name="android.net.VpnService" />
             </intent-filter>
         </service>
+
     </application>
 
 </manifest>

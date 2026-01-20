@@ -1,5 +1,7 @@
 package com.example.alharischild;
 
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -24,6 +26,15 @@ public class DemoBrowserActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        session = new SessionManager(this);
+
+        if (!session.isLoggedIn()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_demo_browser);
 
         urlInput = findViewById(R.id.urlInput);
@@ -32,7 +43,6 @@ public class DemoBrowserActivity extends AppCompatActivity {
         webView = findViewById(R.id.webView);
 
         backendClient = new BackendClient();
-        session = new SessionManager(this);
 
         webView.getSettings().setJavaScriptEnabled(true);
         webView.setWebViewClient(new WebViewClient());
@@ -41,9 +51,14 @@ public class DemoBrowserActivity extends AppCompatActivity {
     }
 
     private void checkAndLoad() {
+
         int childId = session.getChildId();
         if (childId <= 0) {
-            Toast.makeText(this, "Set Child ID first in Main screen", Toast.LENGTH_LONG).show();
+            Toast.makeText(
+                    this,
+                    "No child selected. Please select a child first.",
+                    Toast.LENGTH_LONG
+            ).show();
             return;
         }
 
@@ -53,39 +68,59 @@ public class DemoBrowserActivity extends AppCompatActivity {
             return;
         }
 
-        // تأكد فيه scheme
         String url = input.startsWith("http://") || input.startsWith("https://")
                 ? input
                 : "https://" + input;
 
-        // استخرج domain
         String domain = extractDomain(url);
         if (domain == null || domain.isEmpty()) {
             Toast.makeText(this, "Invalid URL", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        SharedPreferences prefs =
+                getSharedPreferences("alharis_settings", MODE_PRIVATE);
+
+        boolean protectionEnabled =
+                prefs.getBoolean("protection_enabled", false);
+
+        if (!protectionEnabled) {
+            resultText.setText("Protection OFF — site allowed");
+            webView.loadUrl(url);
+            return;
+        }
+
         resultText.setText("Checking: " + domain + " ...");
 
         new Thread(() -> {
-            DomainDecision decision = backendClient.checkDomain(childId, domain);
+
+            DomainDecision decision =
+                    backendClient.checkDomain(childId, domain);
 
             runOnUiThread(() -> {
+
                 if (decision.unknown) {
-                    resultText.setText("Backend: UNKNOWN (network error)");
-                    Toast.makeText(this, "Backend unreachable", Toast.LENGTH_SHORT).show();
+                    resultText.setText("Backend: UNKNOWN");
+                    Toast.makeText(
+                            this,
+                            "Backend unreachable",
+                            Toast.LENGTH_SHORT
+                    ).show();
                     return;
                 }
 
                 if (decision.blocked) {
-                    resultText.setText("BLOCKED ✅  reason: " + decision.reason);
+                    resultText.setText(
+                            "BLOCKED ✅  reason: " + decision.reason
+                    );
 
-                    // إرسال تقرير
                     backendClient.sendReportAsync(childId, url);
 
-                    // لا تفتح الموقع
                     webView.loadData(
-                            "<h2>Blocked</h2><p>This website is blocked (" + decision.reason + ")</p>",
+                            "<h2>Blocked</h2>" +
+                                    "<p>This website is blocked (" +
+                                    decision.reason +
+                                    ")</p>",
                             "text/html",
                             "UTF-8"
                     );
@@ -104,8 +139,9 @@ public class DemoBrowserActivity extends AppCompatActivity {
             String host = uri.getHost();
             if (host == null) return null;
 
-            // شيل www.
-            if (host.startsWith("www.")) host = host.substring(4);
+            if (host.startsWith("www.")) {
+                host = host.substring(4);
+            }
             return host.toLowerCase();
         } catch (Exception e) {
             return null;

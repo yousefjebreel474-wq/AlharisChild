@@ -8,7 +8,7 @@
     android:layout_height="match_parent">
 
     <TextView
-        android:text="@string/set_parent_pin"
+        android:text="Verification Code"
         android:textSize="20sp"
         android:textStyle="bold"
         android:layout_marginBottom="8dp"
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"/>
 
     <TextView
-        android:text="@string/pin_description"
+        android:text="Enter the verification code sent to your email"
         android:textSize="14sp"
         android:layout_marginBottom="16dp"
         android:layout_width="wrap_content"
@@ -24,26 +24,15 @@
 
     <EditText
         android:id="@+id/pinInput"
-        android:hint="@string/enter_pin"
-        android:inputType="numberPassword"
-        android:maxLength="4"
+        android:hint="Verification Code"
+        android:inputType="number"
         android:importantForAutofill="no"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"/>
 
-    <EditText
-        android:id="@+id/confirmPinInput"
-        android:hint="@string/confirm_pin"
-        android:inputType="numberPassword"
-        android:maxLength="4"
-        android:importantForAutofill="no"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"/>
-
     <Button
         android:id="@+id/savePinBtn"
-        android:text="@string/save_pin"
+        android:text="Verify"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"/>

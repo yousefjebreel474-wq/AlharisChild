@@ -1,6 +1,5 @@
 package com.example.alharischild;
 
-import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -8,7 +7,6 @@ import android.content.SharedPreferences;
 import android.net.VpnService;
 import android.os.Bundle;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,6 +14,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
+
+    public static final String ACTION_DISABLE_ADMIN = "disable_admin";
 
     private static final String PREF_NAME = "alharis_settings";
     private static final String KEY_PROTECTION = "protection_enabled";
@@ -36,9 +36,17 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
 
         session = new SessionManager(this);
+
+        if (!session.isLoggedIn()) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_main);
+
         prefs = getSharedPreferences(PREF_NAME, MODE_PRIVATE);
 
         statusText = findViewById(R.id.statusText);
@@ -51,15 +59,21 @@ public class MainActivity extends AppCompatActivity {
         updateStatus();
 
         if (!session.hasChildId()) {
-            statusText.post(this::promptChildId);
+            startActivity(new Intent(this, SelectChildActivity.class));
+            finish();
+            return;
         }
 
         enableBtn.setOnClickListener(v -> onEnableClicked());
-        disableBtn.setOnClickListener(v -> showPinDialog(this::stopVpn));
-        allowRemoveBtn.setOnClickListener(v ->
-                showPinDialog(this::disableAdmin));
 
-        // زر الديمو
+        disableBtn.setOnClickListener(v ->
+                requestReAuth(MyVpnService.ACTION_STOP_VPN)
+        );
+
+        allowRemoveBtn.setOnClickListener(v ->
+                requestReAuth(ACTION_DISABLE_ADMIN)
+        );
+
         demoBtn.setOnClickListener(v ->
                 startActivity(new Intent(this, DemoBrowserActivity.class))
         );
@@ -68,12 +82,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+
         if (!dpm.isAdminActive(adminComponent)) {
             Toast.makeText(this,
                     "Device admin is required",
                     Toast.LENGTH_LONG).show();
             finishAffinity();
         }
+
         updateStatus();
     }
 
@@ -82,29 +98,21 @@ public class MainActivity extends AppCompatActivity {
         adminComponent = new ComponentName(this, MyDeviceAdminReceiver.class);
 
         if (!dpm.isAdminActive(adminComponent)) {
-            Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
-            intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent);
-            intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                    "Device admin is required to prevent uninstallation.");
+            Intent intent =
+                    new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+            intent.putExtra(
+                    DevicePolicyManager.EXTRA_DEVICE_ADMIN,
+                    adminComponent
+            );
+            intent.putExtra(
+                    DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                    "Device admin is required to prevent uninstallation."
+            );
             startActivity(intent);
         }
     }
 
-    private void disableAdmin() {
-        if (dpm.isAdminActive(adminComponent)) {
-            dpm.removeActiveAdmin(adminComponent);
-            Toast.makeText(this,
-                    "Admin disabled. You can uninstall now.",
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
     private void onEnableClicked() {
-        if (!session.hasChildId()) {
-            promptChildId();
-            return;
-        }
-
         if (isProtectionEnabled()) {
             Toast.makeText(this,
                     "Protection already active",
@@ -121,8 +129,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    protected void onActivityResult(
+            int requestCode, int resultCode, Intent data) {
+
         super.onActivityResult(requestCode, resultCode, data);
+
         if (requestCode == VPN_REQUEST_CODE && resultCode == RESULT_OK) {
             startVpn();
         }
@@ -140,65 +151,11 @@ public class MainActivity extends AppCompatActivity {
                 Toast.LENGTH_SHORT).show();
     }
 
-    private void stopVpn() {
-        stopService(new Intent(this, MyVpnService.class));
-        setProtection(false);
-        updateStatus();
-        Toast.makeText(this,
-                "Protection disabled",
-                Toast.LENGTH_SHORT).show();
-    }
-
-    private void showPinDialog(Runnable action) {
-        EditText pinInput = new EditText(this);
-        pinInput.setInputType(
-                android.text.InputType.TYPE_CLASS_NUMBER |
-                        android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        );
-
-        new AlertDialog.Builder(this)
-                .setTitle("Enter Parent PIN")
-                .setView(pinInput)
-                .setCancelable(false)
-                .setPositiveButton("Confirm", (d, w) -> {
-                    if (session.checkPin(pinInput.getText().toString())) {
-                        action.run();
-                    } else {
-                        Toast.makeText(this,
-                                "Wrong PIN",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void promptChildId() {
-        EditText input = new EditText(this);
-        input.setHint("Enter Child ID");
-        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Child Device Setup")
-                .setMessage("Enter the child_id from the parent app.")
-                .setView(input)
-                .setCancelable(false)
-                .setPositiveButton("Save", (d, w) -> {
-                    try {
-                        int id = Integer.parseInt(input.getText().toString().trim());
-                        if (id <= 0) throw new Exception();
-                        session.saveChildId(id);
-                        Toast.makeText(this,
-                                "Child ID saved",
-                                Toast.LENGTH_SHORT).show();
-                    } catch (Exception e) {
-                        Toast.makeText(this,
-                                "Invalid Child ID",
-                                Toast.LENGTH_SHORT).show();
-                        promptChildId();
-                    }
-                })
-                .show();
+    private void requestReAuth(String action) {
+        session.setPendingAction(action);
+        session.clearAuth();
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
     }
 
     private void setProtection(boolean enabled) {
@@ -211,21 +168,23 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateStatus() {
         boolean active = isProtectionEnabled();
+
         statusText.setText(
-                active ? "Protection Status: ACTIVE"
+                active
+                        ? "Protection Status: ACTIVE"
                         : "Protection Status: INACTIVE"
         );
+
         enableBtn.setEnabled(!active);
         disableBtn.setEnabled(active);
 
-        if (active) {
-            statusText.setTextColor(
-                    ContextCompat.getColor(this, R.color.status_active)
-            );
-        } else {
-            statusText.setTextColor(
-                    ContextCompat.getColor(this, R.color.status_inactive)
-            );
-        }
+        statusText.setTextColor(
+                ContextCompat.getColor(
+                        this,
+                        active
+                                ? R.color.status_active
+                                : R.color.status_inactive
+                )
+        );
     }
 }

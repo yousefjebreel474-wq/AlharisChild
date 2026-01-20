@@ -13,18 +13,22 @@ public class MyDeviceAdminReceiver extends DeviceAdminReceiver {
     @Override
     public void onEnabled(Context context, Intent intent) {
         Log.d(TAG, "Device Admin enabled");
-        Toast.makeText(context,
+        Toast.makeText(
+                context,
                 "Parental protection enabled",
-                Toast.LENGTH_SHORT).show();
+                Toast.LENGTH_SHORT
+        ).show();
     }
 
     @Override
     public void onDisabled(Context context, Intent intent) {
         Log.w(TAG, "Device Admin disabled!");
 
-        Toast.makeText(context,
-                "Protection disabled! Parent PIN required.",
-                Toast.LENGTH_LONG).show();
+        Toast.makeText(
+                context,
+                "Protection disabled! Parent login required.",
+                Toast.LENGTH_LONG
+        ).show();
 
         Intent i = new Intent(context, LoginActivity.class);
         i.addFlags(
